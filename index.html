@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>手機號碼 &amp; Email 擷取器</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/codazoda/neatcss/neat.css">
+  <style>
+    textarea { width: 100%; min-height: 200px; }
+    .results { margin-top: 1em; }
+    .results h2 { margin-bottom: 0.3em; }
+    .results ul { margin-top: 0.2em; }
+    .result-group { margin-top: 1em; }
+    .result-group textarea { width: 100%; min-height: 80px; font-family: monospace; }
+    .result-group button { margin-top: 0.3em; }
+    .empty { color: gray; font-style: italic; }
+    .copied { opacity: 0.6; }
+  </style>
+</head>
+<body>
+  <h1>手機號碼 &amp; Email 擷取器</h1>
+  <p>在下方輸入或貼上文字，自動擷取手機號碼和 Email 地址。</p>
+
+  <textarea id="input" rows=10 placeholder="請輸入文字"></textarea>
+
+  <div class="result-group">
+    <h2>手機號碼</h2>
+    <textarea id="phones" rows=5 readonly placeholder="未找到手機號碼"></textarea>
+    <button onclick="copyText('phones', this)">複製號碼</button>
+  </div>
+
+  <div class="result-group">
+    <h2>Email</h2>
+    <textarea id="emails" rows=5 readonly placeholder="未找到 Email"></textarea>
+    <button onclick="copyText('emails', this)">複製 Email</button>
+  </div>
+
+  <script>
+    const input = document.getElementById('input');
+    const phonesEl = document.getElementById('phones');
+    const emailsEl = document.getElementById('emails');
+
+    input.addEventListener('input', extract);
+
+    function extract() {
+      const text = input.value;
+
+      // 先擷取 Email
+      const emailRegex = /[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g;
+      const emails = [...new Set(text.match(emailRegex) || [])];
+
+      // 移除 Email 後再擷取手機號碼，避免 Email 中的數字被誤判
+      const textWithoutEmails = text.replace(emailRegex, ' ');
+      const phoneRegex = /(?<!\d)1\d{9,10}(?!\d)/g;
+      const phones = [...new Set(textWithoutEmails.match(phoneRegex) || [])];
+
+      phonesEl.value = phones.join('\n');
+      emailsEl.value = emails.join('\n');
+    }
+
+    function copyText(id, btn) {
+      const el = document.getElementById(id);
+      if (!el.value) return;
+      navigator.clipboard.writeText(el.value).then(() => {
+        const orig = btn.textContent;
+        btn.textContent = '已複製！';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = orig; btn.classList.remove('copied'); }, 1500);
+      });
+    }
+
+    extract();
+  </script>
+</body>
+</html>
